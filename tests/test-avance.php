@@ -1,15 +1,17 @@
 <?php
 
-require_once __DIR__ . '/../src/Entity/Priority.php';
-require_once __DIR__ . '/../src/Entity/Ticket.php';
+require_once __DIR__ . '/../src/bootstrap.php';
 require_once __DIR__ . '/helpers.php';
 
+use App\Entity\Client;
 use App\Entity\Priority;
 use App\Entity\Ticket;
 
+$createur = new Client(1, 'Sophie Martin', 'sophie.martin@entreprise.fr');
+
 echo "=== A4 : namespace App\\Entity ===" . PHP_EOL;
-$ticket1 = new Ticket(1, 'Ordinateur ne demarre plus', 'Ecran noir.', new Priority('haute'));
-$ticket2 = new Ticket(2, 'Probleme de connexion Wi-Fi', 'Deconnexions.', new Priority('normale'));
+$ticket1 = new Ticket(1, 'Ordinateur ne demarre plus', 'Ecran noir.', $createur, new Priority('haute'));
+$ticket2 = new Ticket(2, 'Probleme de connexion Wi-Fi', 'Deconnexions.', $createur, new Priority('normale'));
 $ticket1->display();
 check('Classe chargee via son namespace', get_class($ticket1) === 'App\Entity\Ticket');
 
