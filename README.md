@@ -1,4 +1,4 @@
-# Helpdesk – Projet PHP orienté objet (Jours 1 et 2)
+# Helpdesk – Projet PHP orienté objet (Jours 1 à 3)
 
 ## Présentation
 
@@ -147,3 +147,58 @@ helpdesk/
 - Une propriété privée ne peut plus être lue directement : il faut passer par des getters.
 - Un titre composé uniquement d'espaces semble rempli : `trim()` est nécessaire pour le refuser.
 - Avec deux classes `Ticket`, le namespace `App\Entity` est indispensable pour éviter le conflit de noms.
+
+## Jour 3 – Architecture en couches
+
+Le projet est maintenant organisé en couches. Chaque couche a une seule responsabilité :
+
+| Couche | Dossier | Rôle | Classes |
+|---|---|---|---|
+| Entités | `src/Entity` | Représenter les objets métier | `Ticket`, `User`, `Client`, `Technician`, `TicketStatus` (enum) |
+| Repositories | `src/Repository` | Stocker et retrouver les tickets (en mémoire, sans SQL) | `TicketRepositoryInterface`, `InMemoryTicketRepository`, `ArrayTicketRepository` |
+| Services | `src/Service` | Appliquer les règles métier | `TicketService` |
+| Contrôleurs | `src/Controller` | Recevoir une demande, appeler le service, retourner un résultat | `TicketController` |
+| Exceptions | `src/Exception` | Signaler les erreurs métier | `TicketNotFoundException`, `InvalidTicketException` |
+
+Circulation : `public/index.php` → `TicketController` → `TicketService` → `TicketRepositoryInterface` → stockage en mémoire.
+
+Le contrôleur coordonne, le service décide, le repository accède aux données.
+
+### Installation et lancement
+
+```bash
+composer dump-autoload      # génère l'autoloader PSR-4 (App\ -> src/)
+php public/index.php        # scénario complet du Jour 3
+```
+
+Si Composer n'est pas installé, `autoload.php` contient un autoloader PSR-4 de secours : le projet fonctionne quand même.
+
+### Lancer les tests du Jour 3
+
+```bash
+php tests/TicketRepositoryTest.php   # Activité 2 : repository en mémoire
+php tests/TicketServiceTest.php      # Activités 3, 7, 8 et défis 1, 2, 3
+php tests/TicketControllerTest.php   # Activité 4 : contrôleur
+```
+
+Les tests du service utilisent un faux repository (`tests/Fake/FakeTicketRepository.php`) : ils vérifient les règles métier sans lancer l'application.
+
+### Règles métier (dans `TicketService`)
+
+- Création : titre non vide (100 caractères maximum), description obligatoire, statut initial « ouvert », demandeur obligatoire. La validation réutilise `TicketValidator` du Jour 2.
+- Consultation : un ticket inexistant lève `TicketNotFoundException` (« Ticket introuvable : identifiant 999. »).
+- Fermeture : impossible de fermer un ticket déjà fermé.
+- Suppression : supprimer un ticket inexistant est signalé par une exception.
+- Affectation : seul un `Technician` peut recevoir un ticket, et un ticket fermé ne peut pas être affecté.
+
+### Choix de conception
+
+- Les classes des jours 1 et 2 sont conservées. Le statut de `App\Entity\Ticket` utilise maintenant l'enum `TicketStatus` ; `changeStatus()` accepte encore une chaîne pour rester compatible avec les tests du Jour 2.
+- `src/bootstrap.php` ne fait plus de `require` manuels : il charge l'autoloader.
+- L'identifiant d'un nouveau ticket est calculé par le service (plus grand identifiant existant + 1), car l'identifiant de `Ticket` est `readonly`.
+- Les dépendances sont injectées par le constructeur : le contrôleur reçoit le service, le service reçoit le repository.
+
+### Limites connues
+
+- Les données sont en mémoire : elles disparaissent à la fin du script (MySQL et PDO au Jour 4).
+- Pas encore d'interface web : les résultats s'affichent dans le terminal.

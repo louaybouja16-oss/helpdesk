@@ -10,13 +10,11 @@ use InvalidArgumentException;
 
 class Ticket implements NotifiableInterface, AssignableInterface
 {
-    public const ALLOWED_STATUSES = ['ouvert', 'en_cours', 'ferme'];
-
     public readonly int $id;
     private string $title;
     private string $description;
     private Priority $priority;
-    private string $status;
+    private TicketStatus $status;
     private readonly DateTimeImmutable $createdAt;
 
     private User $creator;
@@ -31,7 +29,7 @@ class Ticket implements NotifiableInterface, AssignableInterface
         string $description,
         User $creator,
         ?Priority $priority = null,
-        string $status = 'ouvert'
+        TicketStatus|string $status = TicketStatus::OPEN
     ) {
         $this->id = $id;
         $this->description = $description;
@@ -67,7 +65,17 @@ class Ticket implements NotifiableInterface, AssignableInterface
 
     public function getStatus(): string
     {
+        return $this->status->value;
+    }
+
+    public function getStatusEnum(): TicketStatus
+    {
         return $this->status;
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->status === TicketStatus::CLOSED;
     }
 
     public function getCreatedAt(): DateTimeImmutable
@@ -155,7 +163,7 @@ class Ticket implements NotifiableInterface, AssignableInterface
         ];
 
         return 'Le ticket #' . $this->id . ' "' . $this->title . '" est actuellement '
-            . $etats[$this->status] . '.';
+            . $etats[$this->status->value] . '.';
     }
 
     public function display(): void
@@ -169,7 +177,7 @@ class Ticket implements NotifiableInterface, AssignableInterface
         echo "Titre       : " . $this->title . PHP_EOL;
         echo "Description : " . $this->description . PHP_EOL;
         echo "Priorite    : " . $this->priority->getValue() . PHP_EOL;
-        echo "Etat        : " . $this->status . PHP_EOL;
+        echo "Etat        : " . $this->status->value . PHP_EOL;
         echo "Cree le     : " . $this->getFormattedCreationDate() . PHP_EOL;
         echo "Createur    : " . $this->creator->getDisplayName() . PHP_EOL;
         echo "Technicien  : " . $technicien . PHP_EOL;
@@ -194,14 +202,22 @@ class Ticket implements NotifiableInterface, AssignableInterface
         $this->priority = $priority;
     }
 
-    public function changeStatus(string $status): void
+    public function changeStatus(TicketStatus|string $status): void
     {
-        if (!in_array($status, self::ALLOWED_STATUSES, true)) {
-            throw new InvalidArgumentException('Etat invalide : ' . $status);
+        if (is_string($status)) {
+            $value = $status;
+            $status = TicketStatus::tryFrom($value);
+
+            if ($status === null) {
+                throw new InvalidArgumentException('Etat invalide : ' . $value);
+            }
         }
 
         if (isset($this->status) && $this->status !== $status) {
-            $this->recordEvent(TicketEvent::STATUT, 'Statut change : ' . $this->status . ' -> ' . $status);
+            $this->recordEvent(
+                TicketEvent::STATUT,
+                'Statut change : ' . $this->status->value . ' -> ' . $status->value
+            );
         }
 
         $this->status = $status;
@@ -209,6 +225,6 @@ class Ticket implements NotifiableInterface, AssignableInterface
 
     public function close(): void
     {
-        $this->changeStatus('ferme');
+        $this->changeStatus(TicketStatus::CLOSED);
     }
 }
