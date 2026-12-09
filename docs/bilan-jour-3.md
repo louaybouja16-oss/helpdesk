@@ -16,7 +16,7 @@ Pour pouvoir utiliser n'importe quel repository qui respecte le contrat : en mé
 Une classe ne crée pas elle-même ce dont elle a besoin : on le lui donne dans le constructeur. On peut donc changer d'implémentation facilement et tester une classe toute seule.
 
 **6. Quelle difficulté avez-vous rencontrée aujourd'hui ?**
-À compléter.
+Adapter les classes des jours 1 et 2 à l'architecture en couches sans casser les anciens tests, notamment le statut du ticket qui est passé d'une chaîne à une enum. J'ai aussi dû lancer PHP depuis WAMP, car VS Code ne le trouvait pas.
 
 **7. Quelle amélioration proposeriez-vous pour la prochaine version du Helpdesk ?**
-À compléter.
+Enregistrer les tickets dans MySQL avec PDO pour qu'ils ne disparaissent plus à la fin du script, puis ajouter une interface web pour créer et suivre les tickets.
